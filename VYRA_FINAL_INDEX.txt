@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080b18">
+<title>VYRA — Video Studio</title>
+<style>
+:root{
+  --bg:#080b18;--panel:#101629;--panel2:#151d34;--line:rgba(160,183,255,.14);
+  --text:#f4f7ff;--muted:#9ba8c8;--cyan:#66f0ff;--violet:#9b7bff;
+  --pink:#ff79d1;--green:#8cf7c7;--radius:24px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  background:
+   radial-gradient(900px 500px at 10% -10%,rgba(91,78,220,.25),transparent 60%),
+   radial-gradient(700px 460px at 100% 10%,rgba(23,199,220,.13),transparent 58%),var(--bg);
+  min-height:100vh;overflow-x:hidden
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+a{color:inherit;text-decoration:none}
+.wrap{width:min(1120px,calc(100% - 32px));margin:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 14px}
+.brand-wrap{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{
+ width:48px;height:48px;border-radius:16px;display:grid;place-items:center;flex:none;
+ border:1px solid rgba(102,240,255,.35);
+ background:linear-gradient(145deg,rgba(102,240,255,.18),rgba(155,123,255,.2));
+ box-shadow:0 0 30px rgba(102,240,255,.09),inset 0 0 20px rgba(155,123,255,.1);
+ color:var(--cyan);font-weight:900;font-size:13px;letter-spacing:-.8px
+}
+.brand{font-weight:900;font-size:22px;letter-spacing:2px;line-height:1}
+.brand span{color:var(--cyan)}
+.brand-sub{font-size:11px;color:var(--muted);margin-top:5px;letter-spacing:1.5px;text-transform:uppercase}
+.status-pill{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(18,25,45,.7);padding:10px 13px;border-radius:999px;color:#c6d2f2;font-size:12px;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 12px var(--green)}
+.back-row{min-height:38px;margin-bottom:15px}
+.back-btn{display:none;border:1px solid var(--line);background:rgba(17,24,43,.8);color:#e8edff;padding:9px 14px;border-radius:12px;font-size:13px}
+.back-btn:hover{border-color:rgba(102,240,255,.5);background:#17223b}
+.hero{position:relative;overflow:hidden;border:1px solid rgba(151,170,255,.17);border-radius:30px;min-height:250px;padding:30px;
+ background:linear-gradient(115deg,rgba(20,29,55,.96),rgba(16,24,46,.78) 52%,rgba(29,19,58,.9));
+ box-shadow:0 24px 80px rgba(0,0,0,.25)}
+.hero:before{content:"";position:absolute;width:330px;height:330px;border-radius:50%;right:-75px;top:-130px;background:radial-gradient(circle,rgba(102,240,255,.22),rgba(155,123,255,.08) 48%,transparent 70%);pointer-events:none}
+.hero:after{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:170px;bottom:-170px;border:1px solid rgba(102,240,255,.12);box-shadow:0 0 0 35px rgba(102,240,255,.025),0 0 0 70px rgba(155,123,255,.025);pointer-events:none}
+.hero-content{position:relative;z-index:1;max-width:660px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--cyan);font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.eyebrow:before{content:"";width:18px;height:2px;background:var(--cyan);border-radius:3px}
+h1{font-size:clamp(32px,5vw,54px);line-height:1.04;letter-spacing:-2px;margin:17px 0 14px;font-weight:850}
+.gradient-text{background:linear-gradient(90deg,#fff,var(--cyan) 52%,#b5a0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:#aeb9d7;line-height:1.7;max-width:510px;margin:0;font-size:14px}
+.hero-foot{display:flex;align-items:center;gap:10px;margin-top:23px;flex-wrap:wrap}
+.hero-tag{border:1px solid rgba(155,123,255,.25);background:rgba(155,123,255,.08);padding:8px 11px;border-radius:10px;font-size:11px;color:#c8baff}
+.slide-dots{display:flex;gap:6px;margin-left:auto}
+.slide-dot{width:6px;height:6px;border:0;padding:0;border-radius:99px;background:#526080;transition:.2s}
+.slide-dot.active{width:22px;background:var(--cyan)}
+.hero[data-slide="2"]{background:linear-gradient(115deg,rgba(17,34,50,.96),rgba(14,26,43,.8),rgba(29,25,62,.9))}
+.hero[data-slide="3"]{background:linear-gradient(115deg,rgba(31,20,48,.96),rgba(18,24,48,.8),rgba(14,39,55,.9))}
+.section-head{display:flex;justify-content:space-between;align-items:end;gap:16px;margin:34px 0 16px}
+.section-head h2{font-size:20px;margin:0;letter-spacing:-.5px}
+.section-head p{margin:7px 0 0;color:var(--muted);font-size:13px}
+.section-note{color:#8290b3;font-size:11px;white-space:nowrap}
+.platform-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.platform{
+ position:relative;text-align:left;min-height:158px;padding:18px;border-radius:22px;
+ border:1px solid var(--line);background:linear-gradient(145deg,rgba(20,28,50,.96),rgba(13,18,34,.96));
+ color:var(--text);overflow:hidden;transition:transform .22s,border-color .22s,box-shadow .22s
+}
+.platform:after{content:"";position:absolute;width:100px;height:100px;right:-35px;bottom:-45px;border-radius:50%;background:var(--glow,rgba(102,240,255,.15));filter:blur(5px);opacity:.8}
+.platform:hover{transform:translateY(-4px);border-color:rgba(102,240,255,.4);box-shadow:0 15px 35px rgba(0,0,0,.2)}
+.platform-top{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+.platform-icon{width:43px;height:43px;border-radius:14px;display:grid;place-items:center;font-size:19px;font-weight:900;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08)}
+.platform-arrow{color:#7785a8;font-size:18px}
+.platform h3{position:relative;z-index:1;font-size:15px;margin:19px 0 5px}
+.platform small{position:relative;z-index:1;color:var(--muted);font-size:11px}
+.platform.tiktok{--glow:rgba(55,240,231,.19)}.platform.instagram{--glow:rgba(255,95,180,.2)}
+.platform.youtube{--glow:rgba(255,74,74,.2)}.platform.other{--glow:rgba(155,123,255,.2)}
+.info-strip{display:flex;align-items:center;gap:13px;margin:22px 0 36px;padding:15px 17px;border:1px solid var(--line);border-radius:18px;background:rgba(16,22,40,.65)}
+.info-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:12px;background:rgba(102,240,255,.09);color:var(--cyan);flex:none}
+.info-strip strong{font-size:12px;display:block;margin-bottom:3px}
+.info-strip span{font-size:11px;color:var(--muted);line-height:1.5}
+.footer{border-top:1px solid var(--line);padding:20px 0 30px;color:#7582a3;font-size:11px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.page{display:none}.page.active{display:block}
+.preview-shell{border:1px solid var(--line);border-radius:26px;background:rgba(16,22,40,.8);padding:22px}
+.preview-head{display:flex;justify-content:space-between;align-items:start;gap:14px;margin-bottom:18px}
+.preview-head h2{margin:0;font-size:23px;letter-spacing:-.7px}
+.preview-head p{color:var(--muted);font-size:13px;margin:7px 0 0}
+.preview-badge{border:1px solid rgba(102,240,255,.2);background:rgba(102,240,255,.07);color:var(--cyan);padding:8px 10px;border-radius:99px;font-size:11px;white-space:nowrap}
+.video-frame{position:relative;background:#050711;border:1px solid rgba(255,255,255,.08);border-radius:20px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
+.video-frame video{width:100%;height:100%;object-fit:contain;display:none}
+.video-empty{text-align:center;padding:25px;max-width:420px}
+.video-empty .orb{width:58px;height:58px;border-radius:19px;margin:0 auto 15px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(102,240,255,.16),rgba(155,123,255,.18));border:1px solid rgba(102,240,255,.2);font-size:22px}
+.video-empty h3{margin:0 0 8px;font-size:16px}
+.video-empty p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.result-message{display:none;margin-top:14px;border:1px solid rgba(255,176,110,.2);background:rgba(255,176,110,.07);color:#ffd4a7;padding:13px 14px;border-radius:14px;font-size:12px;line-height:1.55}
+.result-message.show{display:block}
+.download-controls{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:8px}
+.field select{width:100%;border:1px solid var(--line);background:#0b1020;color:var(--text);padding:13px 14px;border-radius:13px;outline:none}
+.primary-btn{border:0;color:#07111b;font-weight:850;background:linear-gradient(100deg,var(--cyan),#a4c5ff 52%,#b7a0ff);border-radius:14px;padding:14px 18px;box-shadow:0 10px 28px rgba(102,240,255,.12);transition:transform .2s,filter .2s}
+.primary-btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.primary-btn:disabled{opacity:.55;cursor:wait;transform:none}
+.download-btn{width:100%;margin-top:15px}
+.sheet-overlay{position:fixed;inset:0;background:rgba(2,4,12,.72);backdrop-filter:blur(8px);z-index:20;display:none;align-items:end;justify-content:center}
+.sheet-overlay.open{display:flex}
+.sheet{width:min(560px,100%);border:1px solid rgba(150,170,255,.18);border-bottom:0;border-radius:27px 27px 0 0;background:linear-gradient(160deg,#151d35,#0c1121 75%);padding:13px 22px calc(24px + env(safe-area-inset-bottom));box-shadow:0 -20px 70px rgba(0,0,0,.4);animation:rise .25s ease-out}
+@keyframes rise{from{transform:translateY(40px);opacity:.4}to{transform:translateY(0);opacity:1}}
+.sheet-handle{width:42px;height:4px;border-radius:99px;background:#4a5575;margin:0 auto 21px}
+.sheet-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-top h2{font-size:21px;margin:0;letter-spacing:-.6px}
+.close-btn{border:1px solid var(--line);background:rgba(255,255,255,.04);color:#cbd5f2;border-radius:12px;width:38px;height:38px;font-size:20px}
+.sheet p{font-size:13px;color:var(--muted);line-height:1.6;margin:9px 0 18px}
+.url-input{width:100%;border:1px solid rgba(155,123,255,.25);background:#090e1c;color:white;border-radius:15px;padding:15px 14px;outline:none;font-size:14px}
+.url-input:focus{border-color:rgba(102,240,255,.55);box-shadow:0 0 0 3px rgba(102,240,255,.07)}
+.sheet-error{display:none;color:#ffb8c6;font-size:12px;margin-top:9px}
+.sheet-error.show{display:block}
+.sheet .primary-btn{width:100%;margin-top:15px}
+.sheet-note{text-align:center;color:#7684a8;font-size:10px;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:50;background:#18213a;border:1px solid var(--line);color:#eaf0ff;padding:12px 16px;border-radius:14px;font-size:12px;box-shadow:0 15px 35px rgba(0,0,0,.35);transition:.25s;max-width:calc(100% - 30px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:800px){.platform-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding:25px;min-height:245px}.hero h1{letter-spacing:-1.5px}.section-note{display:none}}
+@media(max-width:480px){.wrap{width:calc(100% - 22px)}.topbar{padding-top:15px}.logo{width:43px;height:43px;border-radius:14px}.brand{font-size:20px}.status-pill{padding:9px 10px;font-size:10px}.hero{padding:22px 19px;border-radius:24px}.hero p{font-size:13px}.hero-foot{margin-top:19px}.platform{padding:15px;min-height:145px;border-radius:19px}.platform h3{margin-top:15px}.section-head{margin-top:28px}.preview-shell{padding:14px;border-radius:22px}.preview-head h2{font-size:20px}.preview-badge{font-size:10px;padding:7px}.download-controls{gap:9px}.field select{padding:12px 10px;font-size:12px}.download-btn{padding:14px 12px}.info-strip{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand-wrap">
+      <div class="logo" aria-label="Logo VYRA">VY</div>
+      <div>
+        <div class="brand">VYRA<span>.</span></div>
+        <div class="brand-sub">Video Studio</div>
+      </div>
+    </div>
+    <div class="status-pill"><span class="dot"></span> Studio Online</div>
+  </header>
+
+  <div class="back-row">
+    <button class="back-btn" id="backBtn" type="button">← Kembali ke beranda</button>
+  </div>
+
+  <main>
+    <section class="page active" id="homePage">
+      <div class="hero" id="hero" data-slide="1">
+        <div class="hero-content">
+          <div class="eyebrow" id="heroEyebrow">YOUR DIGITAL VIDEO SPACE</div>
+          <h1 id="heroTitle">Video favorit,<br><span class="gradient-text">dalam satu ruang.</span></h1>
+          <p id="heroText">Masukkan tautan video dari platform pilihanmu dan kelola prosesnya dalam tampilan yang simpel, cepat, dan modern.</p>
+          <div class="hero-foot">
+            <span class="hero-tag" id="heroTag">✦ Simple • Smooth • Digital</span>
+            <div class="slide-dots" aria-label="Banner slides">
+              <button class="slide-dot active" data-slide="1" aria-label="Slide 1"></button>
+              <button class="slide-dot" data-slide="2" aria-label="Slide 2"></button>
+              <button class="slide-dot" data-slide="3" aria-label="Slide 3"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <h2>Pilih platform</h2>
+          <p>Mulai dari tautan video yang ingin kamu buka.</p>
+        </div>
+        <div class="section-note">4 PLATFORM • 1 LINK</div>
+      </div>
+
+      <div class="platform-grid">
+        <button class="platform tiktok" data-platform="tiktok" type="button">
+          <div class="platform-top"><div class="platform-icon">♪</div><span class="platform-arrow">↗</span></div>
+          <h3>TikTok</h3><small>Short video</small>
+        </button>
+        <button class="platform instagram" data-platform="instagram" type="button">
+          <div class="platform-top"><div class="platform-icon">◎</div><span class="platform-arrow">↗</span></div>
+          <h3>Instagram</h3><small>Reels & video</small>
+        </button>
+        <button class="platform youtube" data-platform="youtube" type="button">
+          <div class="platform-top"><div class="platform-icon">▶</div><span class="platform-arrow">↗</span></div>
+          <h3>YouTube</h3><small>Video & clips</small>
+        </button>
+        <button class="platform other" data-platform="other" type="button">
+          <div class="platform-top"><div class="platform-icon">⌘</div><span class="platform-arrow">↗</span></div>
+          <h3>Website lain</h3><small>Supported links</small>
+        </button>
+      </div>
+
+      <div class="info-strip">
+        <div class="info-icon">✦</div>
+        <div><strong>Ruang video yang lebih nyaman</strong><span>Antarmuka VYRA dibuat untuk pengalaman yang rapi. Gunakan hanya video milikmu atau video yang memang diizinkan untuk diunduh.</span></div>
+      </div>
+    </section>
+
+    <section class="page" id="previewPage">
+      <div class="preview-shell">
+        <div class="preview-head">
+          <div><h2>Video preview</h2><p id="previewSub">Sedang menyiapkan tautan…</p></div>
+          <span class="preview-badge" id="platformBadge">VYRA PLAYER</span>
+        </div>
+        <div class="video-frame">
+          <video id="videoPlayer" controls playsinline></video>
+          <div class="video-empty" id="videoEmpty">
+            <div class="orb">▶</div>
+            <h3 id="videoStatusTitle">Memproses video</h3>
+            <p id="videoStatusText">VYRA sedang menghubungi backend untuk memeriksa tautan.</p>
+          </div>
+        </div>
+        <div class="result-message" id="resultMessage"></div>
+        <div class="download-controls">
+          <div class="field"><label for="formatSelect">FORMAT</label>
+            <select id="formatSelect"><option value="mp4">MP4 • Video</option><option value="mp3">MP3 • Audio</option></select>
+          </div>
+          <div class="field"><label for="qualitySelect">KUALITAS</label>
+            <select id="qualitySelect"><option value="1080p">1080p</option><option value="720p" selected>720p</option><option value="480p">480p</option><option value="360p">360p</option><option value="best">Terbaik tersedia</option></select>
+          </div>
+        </div>
+        <button class="primary-btn download-btn" id="downloadBtn" type="button">↓  Download</button>
+      </div>
+      <div class="info-strip">
+        <div class="info-icon">ⓘ</div>
+        <div><strong>Preview dan unduhan</strong><span>Fitur ini aktif setelah backend terhubung ke layanan pemrosesan video yang mendukung sumber tautan tersebut.</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><span>© <span id="year"></span> VYRA Video Studio</span><span>Designed for a smoother digital flow ✦</span></footer>
+</div>
+
+<div class="sheet-overlay" id="sheetOverlay" aria-hidden="true">
+  <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-top"><h2 id="sheetTitle">Masukkan link video</h2><button class="close-btn" id="closeSheet" aria-label="Tutup" type="button">×</button></div>
+    <p id="sheetDescription">Tempel tautan video yang ingin kamu proses.</p>
+    <input class="url-input" id="urlInput" type="url" placeholder="https://..." autocomplete="url" inputmode="url">
+    <div class="sheet-error" id="sheetError">Masukkan tautan yang valid.</div>
+    <button class="primary-btn" id="continueBtn" type="button">Lanjutkan →</button>
+    <div class="sheet-note">Gunakan tautan video yang kamu miliki atau diizinkan.</div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+// Alamat Cloudflare Worker VYRA
+const BASE_API = "https://vyra-api.okyey557.workers.dev";
+
+const $ = (id) => document.getElementById(id);
+let selectedPlatform = "other";
+let currentUrl = "";
+let resolvedVideo = null;
+let toastTimer;
+
+const platformNames = {
+  tiktok: "TikTok",
+  instagram: "Instagram",
+  youtube: "YouTube",
+  other: "Website lain"
+};
+
+function showToast(message) {
+  const toast = $("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
+}
+
+function openSheet(platform) {
+  selectedPlatform = platform;
+  $("sheetTitle").textContent = "Link " + (platformNames[platform] || "video");
+  $("sheetDescription").textContent = "Tempel satu tautan video dari " + (platformNames[platform] || "website pilihanmu") + ".";
+  $("urlInput").value = "";
+  $("sheetError").classList.remove("show");
+  $("sheetOverlay").classList.add("open");
+  $("sheetOverlay").setAttribute("aria-hidden", "false");
+  setTimeout(() => $("urlInput").focus(), 180);
+}
+
+function closeSheet() {
+  $("sheetOverlay").classList.remove("open");
+  $("sheetOverlay").setAttribute("aria-hidden", "true");
+}
+
+function showPage(page) {
+  $("homePage").classList.toggle("active", page === "home");
+  $("previewPage").classList.toggle("active", page === "preview");
+  $("backBtn").style.display = page === "preview" ? "inline-flex" : "none";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function validUrl(value) {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function setVideoStatus(title, text) {
+  $("videoStatusTitle").textContent = title;
+  $("videoStatusText").textContent = text;
+  $("videoEmpty").style.display = "block";
+  $("videoPlayer").style.display = "none";
+  $("videoPlayer").removeAttribute("src");
+  $("videoPlayer").load();
+}
+
+function showMessage(text) {
+  const box = $("resultMessage");
+  box.textContent = text;
+  box.classList.add("show");
+}
+
+function hideMessage() {
+  $("resultMessage").textContent = "";
+  $("resultMessage").classList.remove("show");
+}
+
+async function continueToPreview() {
+  const input = $("urlInput").value.trim();
+  if (!validUrl(input)) {
+    $("sheetError").textContent = "Masukkan URL lengkap yang dimulai dengan https:// atau http://";
+    $("sheetError").classList.add("show");
+    return;
+  }
+
+  currentUrl = input;
+  resolvedVideo = null;
+  closeSheet();
+  showPage("preview");
+  $("platformBadge").textContent = (platformNames[selectedPlatform] || "VIDEO").toUpperCase();
+  $("previewSub").textContent = "Memeriksa tautan video…";
+  $("downloadBtn").disabled = true;
+  hideMessage();
+  setVideoStatus("Memproses video", "VYRA sedang menghubungi backend untuk memeriksa tautan.");
+
+  // Preview langsung diproses setelah tombol Lanjutkan ditekan.
+  await resolveVideo();
+}
+
+async function resolveVideo() {
+  try {
+    const response = await fetch(BASE_API + "/api/resolve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: currentUrl, platform: selectedPlatform })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || data.success === false) {
+      const message = data.message || "Backend belum dapat memproses tautan ini.";
+      $("previewSub").textContent = "Tautan belum dapat diproses";
+      setVideoStatus("Preview belum tersedia", message);
+      showMessage(message + " Backend VYRA sudah terhubung, tetapi layanan pemrosesan video belum dipasang.");
+      $("downloadBtn").disabled = true;
+      return;
+    }
+
+    resolvedVideo = data;
+    $("previewSub").textContent = data.title || "Preview siap";
+    $("downloadBtn").disabled = false;
+
+    const videoUrl = data.previewUrl || data.videoUrl;
+    if (videoUrl) {
+      $("videoEmpty").style.display = "none";
+      $("videoPlayer").style.display = "block";
+      $("videoPlayer").src = videoUrl;
+      $("videoPlayer").load();
+    } else {
+      setVideoStatus("Preview belum tersedia", "Backend merespons, tetapi belum mengirim alamat video preview.");
+    }
+  } catch (error) {
+    $("previewSub").textContent = "Tidak dapat terhubung";
+    setVideoStatus("Koneksi backend gagal", "Periksa koneksi internet atau alamat backend VYRA.");
+    showMessage("Tidak dapat menghubungi backend. Pastikan BASE_API sudah benar dan Worker aktif.");
+    $("downloadBtn").disabled = true;
+  }
+}
+
+async function downloadVideo() {
+  if (!resolvedVideo || !resolvedVideo.id) {
+    showToast("Layanan download belum siap.");
+    return;
+  }
+
+  const button = $("downloadBtn");
+  button.disabled = true;
+  button.textContent = "Memproses…";
+
+  try {
+    const response = await fetch(BASE_API + "/api/download", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: resolvedVideo.id,
+        format: $("formatSelect").value,
+        quality: $("qualitySelect").value
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok || !data.downloadUrl) {
+      showMessage(data.message || "Layanan download belum tersedia.");
+      showToast("Download belum dapat diproses.");
+      return;
+    }
+
+    window.location.href = data.downloadUrl;
+  } catch {
+    showToast("Gagal menghubungi backend.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "↓  Download";
+  }
+}
+
+document.querySelectorAll(".platform").forEach((button) => {
+  button.addEventListener("click", () => openSheet(button.dataset.platform));
+});
+
+$("continueBtn").addEventListener("click", continueToPreview);
+$("closeSheet").addEventListener("click", closeSheet);
+$("downloadBtn").addEventListener("click", downloadVideo);
+$("urlInput").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") continueToPreview();
+});
+$("sheetOverlay").addEventListener("click", (event) => {
+  if (event.target === $("sheetOverlay")) closeSheet();
+});
+$("backBtn").addEventListener("click", () => {
+  closeSheet();
+  showPage("home");
+  $("videoPlayer").pause();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeSheet();
+});
+
+// Banner carousel: 3 slide text, tempat gambar/banner bisa ditambahkan kemudian.
+const slides = [
+  {
+    eyebrow: "YOUR DIGITAL VIDEO SPACE",
+    title: 'Video favorit,<br><span class="gradient-text">dalam satu ruang.</span>',
+    text: "Masukkan tautan video dari platform pilihanmu dan kelola prosesnya dalam tampilan yang simpel, cepat, dan modern.",
+    tag: "✦ Simple • Smooth • Digital"
+  },
+  {
+    eyebrow: "ONE LINK. YOUR FLOW.",
+    title: 'Satu tautan,<br><span class="gradient-text">alur lebih simpel.</span>',
+    text: "Pilih platform, tempel tautan, lalu lanjut ke halaman video tanpa langkah preview tambahan.",
+    tag: "✦ Clean interface • Easy flow"
+  },
+  {
+    eyebrow: "MADE FOR YOUR SCREEN",
+    title: 'Ruang digital<br><span class="gradient-text">yang terasa nyaman.</span>',
+    text: "Tampilan responsif dengan nuansa neon lembut, panel modern, dan navigasi yang tidak kaku.",
+    tag: "✦ Modern • Responsive • VYRA"
+  }
+];
+function setSlide(index) {
+  const slide = slides[index - 1];
+  $("hero").dataset.slide = String(index);
+  $("heroEyebrow").textContent = slide.eyebrow;
+  $("heroTitle").innerHTML = slide.title;
+  $("heroText").textContent = slide.text;
+  $("heroTag").textContent = slide.tag;
+  document.querySelectorAll(".slide-dot").forEach((dot) => {
+    dot.classList.toggle("active", Number(dot.dataset.slide) === index);
+  });
+}
+document.querySelectorAll(".slide-dot").forEach((dot) => {
+  dot.addEventListener("click", () => setSlide(Number(dot.dataset.slide)));
+});
+$("year").textContent = new Date().getFullYear();
+</script>
+</body>
+</html>
