@@ -170,41 +170,66 @@ function openSheet(platform){selectedPlatform=platform;document.getElementById("
 function closeSheet(){document.getElementById("sheetBackdrop").classList.remove("open");}
 function backdropClose(e){if(e.target.id==="sheetBackdrop")closeSheet();}
 function setNotice(text){document.getElementById("notice").textContent=text;}
+function getYouTubeId(url){
+ try{
+  const u=new URL(url),host=u.hostname.replace(/^www\./,"").replace(/^m\./,"");
+  if(host==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";
+  if(host==="youtube.com"||host==="youtube-nocookie.com"){
+   if(u.pathname==="/watch")return u.searchParams.get("v")||"";
+   const parts=u.pathname.split("/").filter(Boolean);
+   if(["embed","shorts","live"].includes(parts[0]))return parts[1]||"";
+  }
+ }catch{}
+ return "";
+}
 async function continueToPreview(){
- const input=document.getElementById("urlInput");let value=input.value.trim();
+ const input=document.getElementById("urlInput"),value=input.value.trim();
  if(!value){input.focus();return;}
- try{const parsed=new URL(value);if(!["http:","https:"].includes(parsed.protocol))throw new Error();}catch{setNotice("Tautan tidak valid. Masukkan URL yang diawali https://");return;}
+ let parsed;
+ try{parsed=new URL(value);if(!["http:","https:"].includes(parsed.protocol))throw new Error();}catch{setNotice("Tautan tidak valid. Masukkan URL yang diawali https://");return;}
  currentUrl=value;resolved=null;closeSheet();
  document.getElementById("homePage").classList.remove("active");document.getElementById("previewPage").classList.add("active");window.scrollTo({top:0,behavior:"smooth"});
- document.getElementById("sourceName").textContent="Memeriksa tautan…";document.getElementById("platformTag").textContent=selectedPlatform.toUpperCase();
- document.getElementById("previewTitle").textContent="Preview belum tersedia";document.getElementById("previewDesc").textContent="Sedang memeriksa apakah backend mendukung tautan ini.";document.getElementById("mediaBox").innerHTML='<div class="media-placeholder"><div class="playmark">▶</div><h3 id="previewTitle">Memeriksa tautan</h3><p id="previewDesc">Tunggu sebentar…</p></div>';
- setNotice("Memeriksa dukungan tautan…");
+ document.getElementById("platformTag").textContent=selectedPlatform.toUpperCase();
+ const mediaBox=document.getElementById("mediaBox"),ytId=getYouTubeId(value);
+ if(ytId){
+  document.getElementById("sourceName").textContent="YouTube video";
+  mediaBox.innerHTML='<iframe title="YouTube video preview" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(ytId)+'" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
+  setNotice("Preview YouTube menggunakan pemutar resmi. Download dari YouTube belum didukung backend VYRA.");
+  return;
+ }
+ if(/\.(mp4|webm|ogg)(?:$|[?#])/i.test(parsed.pathname+parsed.search)){
+  document.getElementById("sourceName").textContent="File media langsung";
+  mediaBox.innerHTML='<video controls playsinline preload="metadata"></video>';
+  mediaBox.querySelector("video").src=value;resolved={directUrl:value};
+  setNotice("File media langsung terdeteksi. Jika server sumber mengizinkan pemutaran, video akan tampil. Unduh hanya file yang kamu miliki atau diizinkan.");
+  return;
+ }
+ mediaBox.innerHTML='<div class="media-placeholder"><div class="playmark">▶</div><h3>Preview belum tersedia</h3><p>Tautan ini memerlukan dukungan layanan backend.</p></div>';
+ document.getElementById("sourceName").textContent="Tautan belum dapat diproses";
+ setNotice("Link ini bukan file media langsung yang dapat diputar browser. Backend VYRA online, tetapi API pemrosesan belum dipasang.");
  try{
   const response=await fetch(BASE_API+"/api/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:currentUrl,platform:selectedPlatform})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data||data.status==="error"||data.status===501)throw new Error(data.message||data.error||"Layanan pemrosesan video belum dipasang di backend.");
-  resolved=data;
-  document.getElementById("sourceName").textContent=data.title||"Tautan media";
+  if(!response.ok||!data||data.status==="error"||response.status===501)throw new Error(data.message||data.error||"Layanan pemrosesan video belum dipasang di backend.");
+  resolved=data;document.getElementById("sourceName").textContent=data.title||"Tautan media";
   const mediaUrl=data.previewUrl||data.videoUrl||data.url;
   if(mediaUrl&&/^https:\/\//i.test(mediaUrl)){
-   document.getElementById("mediaBox").innerHTML='<video controls playsinline preload="metadata"></video>';
-   document.querySelector("#mediaBox video").src=mediaUrl;
-   setNotice("Preview tersedia. Pilih format dan kualitas yang didukung sumber.");
-  }else{
-   document.getElementById("previewTitle").textContent="Preview belum tersedia";
-   document.getElementById("previewDesc").textContent="Backend belum mengembalikan URL preview yang dapat diputar.";
-   setNotice("Backend merespons, tetapi belum menyediakan URL preview untuk tautan ini.");
-  }
- }catch(err){
-  document.getElementById("sourceName").textContent="Tautan belum dapat diproses";
-  document.getElementById("previewTitle").textContent="Preview belum tersedia";
-  document.getElementById("previewDesc").textContent="Link ini belum didukung oleh layanan pemrosesan.";
-  setNotice((err.message||"Layanan belum tersedia")+" Backend VYRA online, tetapi API pemrosesan video perlu dihubungkan.");
- }
+   mediaBox.innerHTML='<video controls playsinline preload="metadata"></video>';mediaBox.querySelector("video").src=mediaUrl;
+   setNotice("Preview tersedia. Pilih format dan kualitas yang disediakan backend.");
+  }else setNotice("Backend merespons, tetapi belum memberikan URL preview yang dapat diputar.");
+ }catch(err){setNotice((err.message||"Layanan belum tersedia")+" Backend online, tetapi layanan pemrosesan video perlu dihubungkan.");}
 }
 async function downloadMedia(){
  if(!currentUrl){setNotice("Masukkan tautan terlebih dahulu.");return;}
- if(!resolved){setNotice("Download belum tersedia karena backend belum menghasilkan data media. Backend online saja belum cukup.");return;}
+ if(getYouTubeId(currentUrl)){
+  setNotice("Preview YouTube dapat diputar melalui embed resmi. Download YouTube belum didukung backend VYRA. Untuk video milikmu, gunakan YouTube Studio.");
+  return;
+ }
+ if(resolved&&resolved.directUrl){
+  const a=document.createElement("a");a.href=resolved.directUrl;a.download="vyra-media";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
+  setNotice("Permintaan download file langsung dikirim ke browser. Jika tidak mulai, server sumber mungkin membatasi unduhan.");return;
+ }
+ if(!resolved){setNotice("Download belum tersedia: backend belum menghasilkan file unduhan untuk tautan ini.");return;}
  const btn=document.getElementById("downloadBtn");btn.disabled=true;btn.textContent="Menyiapkan…";
  try{
   const response=await fetch(BASE_API+"/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:currentUrl,platform:selectedPlatform,format:document.getElementById("format").value,quality:document.getElementById("quality").value,id:resolved.id})});
