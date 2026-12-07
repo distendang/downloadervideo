@@ -43,6 +43,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
 .hero-bottom{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-top:23px;flex-wrap:wrap}
 .primary{border:0;border-radius:16px;padding:15px 20px;background:linear-gradient(100deg,var(--cyan),#9be6ff 45%,var(--violet));color:#07101d;font-weight:850;box-shadow:0 8px 25px rgba(101,242,240,.13);transition:transform .18s,filter .18s}
 .primary:active,.platform:active,.secondary:active{transform:scale(.985);filter:brightness(.96)}
+.primary:disabled{opacity:.62;cursor:wait;transform:none;filter:none}
 .hero-note{color:#a8b5d4;font-size:12px}
 .section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:29px 2px 14px}
 .section-head h2{margin:0;font-size:20px;letter-spacing:-.4px}
@@ -68,7 +69,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
 .preview-head h2{font-size:23px;margin:0;letter-spacing:-.6px}
 .preview-head p{color:var(--muted);font-size:13px;margin:7px 0 0}
 .media{aspect-ratio:16/9;border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#080d1b,#111a31);border:1px solid rgba(255,255,255,.06);display:grid;place-items:center;margin-bottom:16px}
-.media video{width:100%;height:100%;object-fit:contain;background:#050811}
+.media video,.media iframe{width:100%;height:100%;object-fit:contain;background:#050811}
 .media-placeholder{text-align:center;padding:20px;max-width:380px}
 .playmark{width:58px;height:58px;border-radius:20px;margin:0 auto 14px;display:grid;place-items:center;color:var(--cyan);background:rgba(101,242,240,.09);border:1px solid rgba(101,242,240,.2);font-size:22px}
 .media-placeholder h3{margin:0 0 8px;font-size:17px}
@@ -100,7 +101,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
   <a class="brand" href="#" aria-label="VYRA beranda" onclick="showHome();return false">
     <div class="logo">VY</div><div><div class="brandname">VYRA<span>.</span></div><div class="brandsub">VIDEO STUDIO</div></div>
   </a>
-  <div class="status"><i></i><span id="statusText">Studio Online</span></div>
+  <div class="status"><i></i><span id="statusText">Siap menerima tautan</span></div>
 </header>
 
 <main id="homePage" class="page active">
@@ -163,107 +164,294 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
 </div>
 
 <script>
-const BASE_API="https://vyra-api.okyey557.workers.dev";
-let selectedPlatform="Website lain",currentUrl="",resolved=null;
-function showHome(){document.getElementById("homePage").classList.add("active");document.getElementById("previewPage").classList.remove("active");closeSheet();window.scrollTo({top:0,behavior:"smooth"});}
-function openSheet(platform){selectedPlatform=platform;document.getElementById("sheetTitle").textContent="Tautan "+platform;document.getElementById("sheetBackdrop").classList.add("open");setTimeout(()=>document.getElementById("urlInput").focus({preventScroll:true}),100);}
-function closeSheet(){document.getElementById("sheetBackdrop").classList.remove("open");}
-function backdropClose(e){if(e.target.id==="sheetBackdrop")closeSheet();}
-function setNotice(text){document.getElementById("notice").textContent=text;}
-function getYouTubeId(url){
- try{
-  const u=new URL(url),host=u.hostname.replace(/^www\./,"").replace(/^m\./,"");
-  if(host==="youtu.be")return u.pathname.split("/").filter(Boolean)[0]||"";
-  if(host==="youtube.com"||host==="youtube-nocookie.com"){
-   if(u.pathname==="/watch")return u.searchParams.get("v")||"";
-   const parts=u.pathname.split("/").filter(Boolean);
-   if(["embed","shorts","live"].includes(parts[0]))return parts[1]||"";
+const BASE_API = "https://vyra-api.okyey557.workers.dev";
+let selectedPlatform = "Website lain";
+let currentUrl = "";
+let resolved = null;
+let requestController = null;
+
+const $ = (id) => document.getElementById(id);
+const statusText = $("statusText");
+
+function setStatus(text, online = false) {
+  statusText.textContent = text;
+  const dot = document.querySelector(".status i");
+  if (dot) {
+    dot.style.background = online ? "#68f3b4" : "#ffd49a";
+    dot.style.boxShadow = online ? "0 0 12px #68f3b4" : "0 0 12px #ffd49a";
   }
- }catch{}
- return "";
 }
-async function continueToPreview(){
- const input=document.getElementById("urlInput"),value=input.value.trim();
- if(!value){input.focus();return;}
- let parsed;
- try{parsed=new URL(value);if(!["http:","https:"].includes(parsed.protocol))throw new Error();}catch{setNotice("Tautan tidak valid. Masukkan URL yang diawali https://");return;}
- currentUrl=value;resolved=null;closeSheet();
- const actionButton=document.getElementById("downloadBtn");actionButton.textContent="↓ Download";actionButton.dataset.action="download";actionButton.disabled=false;
- document.getElementById("homePage").classList.remove("active");document.getElementById("previewPage").classList.add("active");window.scrollTo({top:0,behavior:"smooth"});
- document.getElementById("platformTag").textContent=selectedPlatform.toUpperCase();
- const mediaBox=document.getElementById("mediaBox"),ytId=getYouTubeId(value);
- if(ytId){
-  document.getElementById("sourceName").textContent="YouTube video";
-  const ytButton=document.getElementById("downloadBtn");ytButton.textContent="↗ Buka di YouTube";ytButton.dataset.action="youtube";
-  mediaBox.innerHTML='<iframe title="YouTube video preview" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(ytId)+'" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
-  setNotice("Preview YouTube tampil di pemutar resmi. Gunakan tombol Download di bawah untuk memeriksa ketersediaan file dari backend.");
-  return;
- }
- if(/\.(mp4|webm|ogg)(?:$|[?#])/i.test(parsed.pathname+parsed.search)){
-  document.getElementById("sourceName").textContent="File media langsung";
-  mediaBox.innerHTML='<video controls playsinline preload="metadata"></video>';
-  mediaBox.querySelector("video").src=value;resolved={directUrl:value};
-  setNotice("File media langsung terdeteksi. Jika server sumber mengizinkan pemutaran, video akan tampil. Unduh hanya file yang kamu miliki atau diizinkan.");
-  return;
- }
- mediaBox.innerHTML='<div class="media-placeholder"><div class="playmark">▶</div><h3>Preview belum tersedia</h3><p>Tautan ini memerlukan dukungan layanan backend.</p></div>';
- document.getElementById("sourceName").textContent="Tautan belum dapat diproses";
- setNotice("Link ini bukan file media langsung yang dapat diputar browser. Backend VYRA online, tetapi API pemrosesan belum dipasang.");
- try{
-  const response=await fetch(BASE_API+"/api/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:currentUrl,platform:selectedPlatform})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data||data.status==="error"||response.status===501)throw new Error(data.message||data.error||"Layanan pemrosesan video belum dipasang di backend.");
-  resolved=data;document.getElementById("sourceName").textContent=data.title||"Tautan media";
-  const mediaUrl=data.previewUrl||data.videoUrl||data.url;
-  if(mediaUrl&&/^https:\/\//i.test(mediaUrl)){
-   mediaBox.innerHTML='<video controls playsinline preload="metadata"></video>';mediaBox.querySelector("video").src=mediaUrl;
-   setNotice("Preview tersedia. Pilih format dan kualitas yang disediakan backend.");
-  }else setNotice("Backend merespons, tetapi belum memberikan URL preview yang dapat diputar.");
- }catch(err){setNotice((err.message||"Layanan belum tersedia")+" Backend online, tetapi layanan pemrosesan video perlu dihubungkan.");}
+
+function showHome() {
+  $("homePage").classList.add("active");
+  $("previewPage").classList.remove("active");
+  closeSheet();
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
-async function downloadMedia(){
- if(!currentUrl){setNotice("Masukkan tautan terlebih dahulu.");return;}
- const btn=document.getElementById("downloadBtn");
- btn.disabled=true;btn.textContent="Menyiapkan download…";
- try{
-  let fileUrl="",filename="vyra-media";
-  if(getYouTubeId(currentUrl)){
-   // Ask the backend for an authorized/available downloadable file.
-   const response=await fetch(BASE_API+"/api/download",{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({url:currentUrl,platform:"YouTube",format:document.getElementById("format").value,quality:document.getElementById("quality").value})
-   });
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok||!data.downloadUrl)throw new Error(data.message||"Backend VYRA belum menyediakan file download untuk tautan ini.");
-   fileUrl=data.downloadUrl;filename=data.filename||"vyra-video";
-  }else if(resolved&&resolved.directUrl){
-   fileUrl=resolved.directUrl;
-  }else{
-   const response=await fetch(BASE_API+"/api/download",{
-    method:"POST",headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({url:currentUrl,platform:selectedPlatform,format:document.getElementById("format").value,quality:document.getElementById("quality").value,id:resolved&&resolved.id})
-   });
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok||!data.downloadUrl)throw new Error(data.message||"Backend belum menyediakan file download.");
-   fileUrl=data.downloadUrl;filename=data.filename||"vyra-media";
+
+function openSheet(platform) {
+  selectedPlatform = platform;
+  $("sheetTitle").textContent = "Tautan " + platform;
+  $("urlInput").value = "";
+  $("sheetBackdrop").classList.add("open");
+  setTimeout(() => $("urlInput").focus({ preventScroll: true }), 100);
+}
+
+function closeSheet() {
+  $("sheetBackdrop").classList.remove("open");
+}
+
+function backdropClose(event) {
+  if (event.target.id === "sheetBackdrop") closeSheet();
+}
+
+function setNotice(message) {
+  $("notice").textContent = message;
+}
+
+function setDownloadButton(label, action, disabled = false) {
+  const button = $("downloadBtn");
+  button.textContent = label;
+  button.dataset.action = action;
+  button.disabled = disabled;
+}
+
+function showPlaceholder(title, description) {
+  $("mediaBox").innerHTML =
+    '<div class="media-placeholder"><div class="playmark">▶</div><h3></h3><p></p></div>';
+  $("mediaBox").querySelector("h3").textContent = title;
+  $("mediaBox").querySelector("p").textContent = description;
+}
+
+function getYouTubeId(value) {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.replace(/^www\./, "").replace(/^m\./, "");
+    if (host === "youtu.be") return url.pathname.split("/").filter(Boolean)[0] || "";
+    if (["youtube.com", "youtube-nocookie.com"].includes(host)) {
+      if (url.pathname === "/watch") return url.searchParams.get("v") || "";
+      const parts = url.pathname.split("/").filter(Boolean);
+      if (["embed", "shorts", "live"].includes(parts[0])) return parts[1] || "";
+    }
+  } catch {}
+  return "";
+}
+
+function isDirectMedia(url) {
+  return /\.(mp4|webm|ogg|mp3|m4a|wav)(?:$|[?#])/i.test(url);
+}
+
+function safeHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
   }
-  // Fetch as a blob so the browser does not navigate to the media URL.
-  const fileResponse=await fetch(fileUrl);
-  if(!fileResponse.ok)throw new Error("File download tidak dapat diambil dari server sumber.");
-  const blob=await fileResponse.blob();
-  if(!blob.size)throw new Error("File yang diterima kosong.");
-  const objectUrl=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=objectUrl;a.download=filename;a.style.display="none";
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
-  setNotice("Download dimulai. Jika browser meminta izin, pilih izinkan/simpan file.");
- }catch(err){
-  setNotice((err.message||"Download gagal.")+" Tombol tidak akan membuka halaman video. Pastikan backend memberikan URL file langsung dan server mengizinkan CORS.");
- }finally{
-  btn.disabled=false;btn.textContent="↓ Download";
- }
 }
-document.getElementById("urlInput").addEventListener("keydown",e=>{if(e.key==="Enter")continueToPreview();if(e.key==="Escape")closeSheet();});
+
+async function fetchJson(url, options = {}, timeout = 20000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.message || data.error || `Server merespons HTTP ${response.status}.`);
+    }
+    if (data.status === "error") {
+      throw new Error(data.message || data.error || "Permintaan tidak dapat diproses.");
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function continueToPreview() {
+  const input = $("urlInput");
+  const value = input.value.trim();
+  const validUrl = safeHttpUrl(value);
+
+  if (!value) {
+    setNotice("Masukkan tautan terlebih dahulu.");
+    input.focus();
+    return;
+  }
+  if (!validUrl) {
+    setNotice("Tautan tidak valid. Gunakan alamat yang diawali https:// atau http://.");
+    input.focus();
+    return;
+  }
+
+  currentUrl = validUrl;
+  resolved = null;
+  closeSheet();
+  $("homePage").classList.remove("active");
+  $("previewPage").classList.add("active");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  $("platformTag").textContent = selectedPlatform.toUpperCase();
+
+  const youtubeId = getYouTubeId(currentUrl);
+  if (youtubeId) {
+    $("sourceName").textContent = "YouTube video";
+    $("mediaBox").innerHTML =
+      '<iframe title="YouTube video preview" src="https://www.youtube-nocookie.com/embed/' +
+      encodeURIComponent(youtubeId) +
+      '" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
+    setDownloadButton("↗ Buka di YouTube", "youtube");
+    setNotice("Video diputar melalui pemutar resmi YouTube. VYRA tidak menyediakan pengunduhan video YouTube.");
+    setStatus("Preview YouTube");
+    return;
+  }
+
+  if (isDirectMedia(currentUrl)) {
+    $("sourceName").textContent = "File media langsung";
+    $("mediaBox").innerHTML = '<video controls playsinline preload="metadata"></video>';
+    $("mediaBox").querySelector("video").src = currentUrl;
+    resolved = { directUrl: currentUrl };
+    setDownloadButton("↓ Unduh file", "direct");
+    setNotice("File media langsung terdeteksi. Jika server sumber mengizinkan pemutaran dan pengunduhan, file dapat dibuka atau disimpan.");
+    setStatus("File terdeteksi", true);
+    return;
+  }
+
+  showPlaceholder("Memeriksa tautan…", "VYRA sedang meminta informasi media dari backend.");
+  $("sourceName").textContent = "Memeriksa tautan";
+  setDownloadButton("Memeriksa…", "api", true);
+  setNotice("Menghubungi layanan VYRA. Tautan yang memerlukan login atau perlindungan khusus mungkin tidak dapat diproses.");
+  setStatus("Menghubungi backend");
+
+  try {
+    const data = await fetchJson(BASE_API + "/api/resolve", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: currentUrl, platform: selectedPlatform })
+    });
+
+    resolved = data;
+    $("sourceName").textContent = data.title || "Tautan media";
+    const mediaUrl = safeHttpUrl(data.previewUrl || data.videoUrl || data.url || "");
+
+    if (mediaUrl) {
+      $("mediaBox").innerHTML = '<video controls playsinline preload="metadata"></video>';
+      $("mediaBox").querySelector("video").src = mediaUrl;
+      setNotice("Preview tersedia dari backend. Pilih format dan kualitas jika opsi tersebut didukung layanan.");
+    } else {
+      showPlaceholder("Preview belum tersedia", "Backend berhasil merespons, tetapi belum memberikan alamat file preview.");
+      setNotice("Backend merespons, tetapi tidak memberikan URL preview yang dapat diputar.");
+    }
+    setDownloadButton("↓ Download", "api");
+    setStatus("Backend tersedia", true);
+  } catch (error) {
+    showPlaceholder("Preview belum tersedia", "Layanan backend belum dapat memproses tautan ini.");
+    $("sourceName").textContent = "Tautan belum dapat diproses";
+    setDownloadButton("↓ Coba download", "api");
+    const message = error.name === "AbortError"
+      ? "Permintaan ke backend melewati batas waktu."
+      : (error.message || "Backend tidak dapat dihubungi.");
+    setNotice(message + " Periksa konfigurasi endpoint dan layanan backend VYRA.");
+    setStatus("Backend bermasalah");
+  }
+}
+
+async function downloadBlob(url, filename) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`File tidak dapat diambil (HTTP ${response.status}).`);
+  const blob = await response.blob();
+  if (!blob.size) throw new Error("File yang diterima kosong.");
+
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  anchor.style.display = "none";
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+}
+
+function cleanFilename(value, fallback) {
+  const name = String(value || fallback).replace(/[\\/:*?"<>|]+/g, "_").trim();
+  return name || fallback;
+}
+
+async function downloadMedia() {
+  if (!currentUrl) {
+    setNotice("Masukkan tautan terlebih dahulu.");
+    return;
+  }
+
+  const action = $("downloadBtn").dataset.action;
+
+  // Aksi YouTube sengaja dipisahkan dari proses unduh.
+  if (action === "youtube") {
+    window.open(currentUrl, "_blank", "noopener,noreferrer");
+    setNotice("YouTube dibuka di tab baru. Gunakan fitur resmi yang tersedia pada layanan tersebut.");
+    return;
+  }
+
+  const button = $("downloadBtn");
+  const originalLabel = button.textContent;
+  button.disabled = true;
+  button.textContent = "Menyiapkan file…";
+
+  try {
+    let fileUrl = "";
+    let filename = "vyra-media";
+
+    if (action === "direct" && resolved && resolved.directUrl) {
+      fileUrl = safeHttpUrl(resolved.directUrl);
+      filename = "vyra-media";
+    } else {
+      const payload = {
+        url: currentUrl,
+        platform: selectedPlatform,
+        format: $("format").value,
+        quality: $("quality").value
+      };
+      if (resolved && resolved.id) payload.id = resolved.id;
+
+      const data = await fetchJson(BASE_API + "/api/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      fileUrl = safeHttpUrl(data.downloadUrl || data.url || "");
+      filename = cleanFilename(data.filename, "vyra-media");
+      if (!fileUrl) throw new Error("Backend tidak mengirim URL file yang valid.");
+    }
+
+    if (!fileUrl) throw new Error("Alamat file tidak tersedia.");
+
+    try {
+      await downloadBlob(fileUrl, filename);
+      setNotice("Permintaan unduh berhasil dikirim ke browser. Periksa daftar unduhan perangkatmu.");
+    } catch (fetchError) {
+      // CORS dapat mencegah pembacaan file lintas domain. Buka URL file sebagai fallback.
+      window.open(fileUrl, "_blank", "noopener,noreferrer");
+      setNotice("Browser tidak dapat mengambil file langsung (sering disebabkan aturan CORS). URL file dibuka di tab baru; simpan melalui pemutar atau server sumber jika tersedia.");
+    }
+  } catch (error) {
+    const message = error.name === "AbortError"
+      ? "Permintaan download melewati batas waktu."
+      : (error.message || "Download gagal.");
+    setNotice(message + " Pastikan backend menyediakan endpoint /api/download dan URL file yang dapat diakses.");
+  } finally {
+    button.disabled = false;
+    button.textContent = action === "direct" ? "↓ Unduh file" :
+      action === "youtube" ? "↗ Buka di YouTube" :
+      (resolved ? "↓ Download" : "↓ Coba download");
+  }
+}
+
+$("urlInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") continueToPreview();
+  if (event.key === "Escape") closeSheet();
+});
+
+setStatus("Siap menerima tautan");
 </script>
 </body>
 </html>
