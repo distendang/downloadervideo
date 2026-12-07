@@ -188,11 +188,13 @@ async function continueToPreview(){
  let parsed;
  try{parsed=new URL(value);if(!["http:","https:"].includes(parsed.protocol))throw new Error();}catch{setNotice("Tautan tidak valid. Masukkan URL yang diawali https://");return;}
  currentUrl=value;resolved=null;closeSheet();
+ const actionButton=document.getElementById("downloadBtn");actionButton.textContent="↓ Download";actionButton.dataset.action="download";
  document.getElementById("homePage").classList.remove("active");document.getElementById("previewPage").classList.add("active");window.scrollTo({top:0,behavior:"smooth"});
  document.getElementById("platformTag").textContent=selectedPlatform.toUpperCase();
  const mediaBox=document.getElementById("mediaBox"),ytId=getYouTubeId(value);
  if(ytId){
   document.getElementById("sourceName").textContent="YouTube video";
+  const ytButton=document.getElementById("downloadBtn");ytButton.textContent="↗ Buka di YouTube";ytButton.dataset.action="youtube";
   mediaBox.innerHTML='<iframe title="YouTube video preview" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(ytId)+'" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
   setNotice("Preview YouTube menggunakan pemutar resmi. Download dari YouTube belum didukung backend VYRA.");
   return;
@@ -222,7 +224,8 @@ async function continueToPreview(){
 async function downloadMedia(){
  if(!currentUrl){setNotice("Masukkan tautan terlebih dahulu.");return;}
  if(getYouTubeId(currentUrl)){
-  setNotice("Preview YouTube dapat diputar melalui embed resmi. Download YouTube belum didukung backend VYRA. Untuk video milikmu, gunakan YouTube Studio.");
+  window.open(currentUrl,"_blank","noopener,noreferrer");
+  setNotice("Video dibuka di YouTube. Untuk mengunduh video yang kamu unggah sendiri, gunakan YouTube Studio.");
   return;
  }
  if(resolved&&resolved.directUrl){
