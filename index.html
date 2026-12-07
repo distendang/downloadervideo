@@ -196,7 +196,7 @@ async function continueToPreview(){
   document.getElementById("sourceName").textContent="YouTube video";
   const ytButton=document.getElementById("downloadBtn");ytButton.textContent="↗ Buka di YouTube";ytButton.dataset.action="youtube";
   mediaBox.innerHTML='<iframe title="YouTube video preview" src="https://www.youtube-nocookie.com/embed/'+encodeURIComponent(ytId)+'" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
-  setNotice("Preview YouTube menggunakan pemutar resmi. Download dari YouTube belum didukung backend VYRA.");
+  setNotice("Preview YouTube tampil di pemutar resmi. Gunakan tombol Download di bawah untuk memeriksa ketersediaan file dari backend.");
   return;
  }
  if(/\.(mp4|webm|ogg)(?:$|[?#])/i.test(parsed.pathname+parsed.search)){
@@ -223,51 +223,45 @@ async function continueToPreview(){
 }
 async function downloadMedia(){
  if(!currentUrl){setNotice("Masukkan tautan terlebih dahulu.");return;}
- if(getYouTubeId(currentUrl)){
-  // Jangan alihkan pengguna keluar dari VYRA. Coba endpoint backend; jika belum
-  // terpasang, tampilkan status yang jujur tanpa membuka YouTube.
-  const btn=document.getElementById("downloadBtn");
-  btn.disabled=true;btn.textContent="Memeriksa…";
-  try{
+ const btn=document.getElementById("downloadBtn");
+ btn.disabled=true;btn.textContent="Menyiapkan download…";
+ try{
+  let fileUrl="",filename="vyra-media";
+  if(getYouTubeId(currentUrl)){
+   // Ask the backend for an authorized/available downloadable file.
    const response=await fetch(BASE_API+"/api/download",{
-    method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({
-     url:currentUrl,
-     platform:"YouTube",
-     format:document.getElementById("format").value,
-     quality:document.getElementById("quality").value
-    })
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({url:currentUrl,platform:"YouTube",format:document.getElementById("format").value,quality:document.getElementById("quality").value})
    });
    const data=await response.json().catch(()=>({}));
-   if(response.ok&&data.downloadUrl){
-    const a=document.createElement("a");a.href=data.downloadUrl;
-    a.download=data.filename||"vyra-video";a.rel="noopener";
-    document.body.appendChild(a);a.click();a.remove();
-    setNotice("File unduhan sudah dikirim ke browser.");
-   }else{
-    setNotice(data.message||"Preview YouTube tetap di VYRA, tetapi backend belum menyediakan file download untuk tautan ini. Endpoint /api/download perlu layanan pemrosesan yang sah.");
-   }
-  }catch(err){
-   setNotice("Tidak dapat menghubungi backend download VYRA. Periksa koneksi Worker dan endpoint /api/download.");
-  }finally{
-   btn.disabled=false;btn.textContent="↓ Download";
+   if(!response.ok||!data.downloadUrl)throw new Error(data.message||"Backend VYRA belum menyediakan file download untuk tautan ini.");
+   fileUrl=data.downloadUrl;filename=data.filename||"vyra-video";
+  }else if(resolved&&resolved.directUrl){
+   fileUrl=resolved.directUrl;
+  }else{
+   const response=await fetch(BASE_API+"/api/download",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({url:currentUrl,platform:selectedPlatform,format:document.getElementById("format").value,quality:document.getElementById("quality").value,id:resolved&&resolved.id})
+   });
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.downloadUrl)throw new Error(data.message||"Backend belum menyediakan file download.");
+   fileUrl=data.downloadUrl;filename=data.filename||"vyra-media";
   }
-  return;
+  // Fetch as a blob so the browser does not navigate to the media URL.
+  const fileResponse=await fetch(fileUrl);
+  if(!fileResponse.ok)throw new Error("File download tidak dapat diambil dari server sumber.");
+  const blob=await fileResponse.blob();
+  if(!blob.size)throw new Error("File yang diterima kosong.");
+  const objectUrl=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=objectUrl;a.download=filename;a.style.display="none";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(objectUrl),1500);
+  setNotice("Download dimulai. Jika browser meminta izin, pilih izinkan/simpan file.");
+ }catch(err){
+  setNotice((err.message||"Download gagal.")+" Tombol tidak akan membuka halaman video. Pastikan backend memberikan URL file langsung dan server mengizinkan CORS.");
+ }finally{
+  btn.disabled=false;btn.textContent="↓ Download";
  }
- if(resolved&&resolved.directUrl){
-  const a=document.createElement("a");a.href=resolved.directUrl;a.download="vyra-media";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
-  setNotice("Permintaan download file langsung dikirim ke browser. Jika tidak mulai, server sumber mungkin membatasi unduhan.");return;
- }
- if(!resolved){setNotice("Download belum tersedia: backend belum menghasilkan file unduhan untuk tautan ini.");return;}
- const btn=document.getElementById("downloadBtn");btn.disabled=true;btn.textContent="Menyiapkan…";
- try{
-  const response=await fetch(BASE_API+"/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:currentUrl,platform:selectedPlatform,format:document.getElementById("format").value,quality:document.getElementById("quality").value,id:resolved.id})});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.downloadUrl)throw new Error(data.message||"Backend belum menyediakan file unduhan.");
-  const a=document.createElement("a");a.href=data.downloadUrl;a.download=data.filename||"vyra-media";a.rel="noopener";document.body.appendChild(a);a.click();a.remove();
- }catch(err){setNotice(err.message||"Download gagal. Periksa dukungan backend.");}
- finally{btn.disabled=false;btn.textContent="↓ Download";}
 }
 document.getElementById("urlInput").addEventListener("keydown",e=>{if(e.key==="Enter")continueToPreview();if(e.key==="Escape")closeSheet();});
 </script>
