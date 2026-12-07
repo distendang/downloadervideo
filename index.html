@@ -63,6 +63,8 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
 .feature span{font-size:10px;color:var(--muted);line-height:1.45}
 .footer{margin:25px 0 0;text-align:center;color:#697694;font-size:11px;line-height:1.6}
 .page{display:none}.page.active{display:block}
+.page.youtube-mode .fields{display:none}
+.page.youtube-mode .download-btn{background:linear-gradient(100deg,#ff7777,#ffb0a0);color:#260909;box-shadow:0 8px 25px rgba(255,100,100,.12)}
 .back{border:1px solid var(--line);background:rgba(17,23,42,.85);padding:12px 16px;border-radius:15px;margin:0 0 18px;color:#d8e0f6}
 .preview-card{border:1px solid var(--line);border-radius:28px;background:rgba(15,21,39,.92);padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.2)}
 .preview-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
@@ -106,9 +108,9 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
 
 <main id="homePage" class="page active">
   <section class="hero">
-    <div class="eyebrow">VYRA DOWNLOAD CENTER</div>
+    <div class="eyebrow">VYRA VIDEO DOWNLOADER</div>
     <h1>Video favorit,<br><em>lebih simpel.</em></h1>
-    <p>Tempat praktis untuk membuka tautan media dan mengelola video yang memang boleh kamu simpan. Tempel tautan, lalu lanjutkan ke preview.</p>
+    <p>Tempat praktis untuk melihat preview dan mengunduh file media yang didukung. Tempel tautan, lalu VYRA akan memeriksa apakah sumber menyediakan file yang bisa disimpan.</p>
     <div class="hero-bottom">
       <button class="primary" onclick="openSheet('Website lain')">Mulai sekarang <span aria-hidden="true">↗</span></button>
       <div class="hero-note">Satu tautan · Tampilan cepat · Mobile friendly</div>
@@ -116,13 +118,13 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
   </section>
 
   <div class="section-head">
-    <div><h2>Pilih platform</h2><p>Pilih sumber tautan yang ingin dibuka</p></div>
+    <div><h2>Pilih platform</h2><p>YouTube tersedia untuk preview resmi saja; unduhan mengikuti dukungan sumber.</p></div>
     <span class="tag">4 PLATFORMS</span>
   </div>
   <section class="platform-grid">
     <button class="platform" onclick="openSheet('TikTok')"><div class="platform-top"><div class="platform-icon">♪</div><span class="arrow">↗</span></div><div><strong>TikTok</strong><small>Video pendek</small></div></button>
     <button class="platform" onclick="openSheet('Instagram')"><div class="platform-top"><div class="platform-icon">◎</div><span class="arrow">↗</span></div><div><strong>Instagram</strong><small>Reels & media</small></div></button>
-    <button class="platform" onclick="openSheet('YouTube')"><div class="platform-top"><div class="platform-icon">▶</div><span class="arrow">↗</span></div><div><strong>YouTube</strong><small>Video & audio</small></div></button>
+    <button class="platform" onclick="openSheet('YouTube')"><div class="platform-top"><div class="platform-icon">▶</div><span class="arrow">↗</span></div><div><strong>YouTube</strong><small>Preview resmi · tanpa download</small></div></button>
     <button class="platform" onclick="openSheet('Website lain')"><div class="platform-top"><div class="platform-icon">↗</div><span class="arrow">↗</span></div><div><strong>Website lain</strong><small>Link media langsung</small></div></button>
   </section>
 
@@ -149,7 +151,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
     </div>
     <button class="primary download-btn" id="downloadBtn" onclick="downloadMedia()">↓ Download</button>
   </section>
-  <p class="footer">Unduhan tersedia hanya jika sumber menyediakan file dan backend VYRA mendukungnya.</p>
+  <p class="footer" id="previewFooter">Unduhan tersedia jika sumber dan backend mendukungnya. YouTube hanya untuk preview melalui pemutar resminya.</p>
 </main>
 </div>
 
@@ -184,7 +186,7 @@ function setStatus(text, online = false) {
 
 function showHome() {
   $("homePage").classList.add("active");
-  $("previewPage").classList.remove("active");
+  $("previewPage").classList.remove("active", "youtube-mode");
   closeSheet();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
@@ -291,6 +293,9 @@ async function continueToPreview() {
   $("previewPage").classList.add("active");
   window.scrollTo({ top: 0, behavior: "smooth" });
   $("platformTag").textContent = selectedPlatform.toUpperCase();
+  $("previewPage").classList.remove("youtube-mode");
+  $("previewFooter").textContent = "Unduhan tersedia jika sumber dan backend mendukungnya. YouTube hanya untuk preview melalui pemutar resminya.";
+  setDownloadButton("↓ Download", "api");
 
   const youtubeId = getYouTubeId(currentUrl);
   if (youtubeId) {
@@ -299,9 +304,12 @@ async function continueToPreview() {
       '<iframe title="YouTube video preview" src="https://www.youtube-nocookie.com/embed/' +
       encodeURIComponent(youtubeId) +
       '" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
-    setDownloadButton("↗ Buka di YouTube", "youtube");
-    setNotice("Video diputar melalui pemutar resmi YouTube. VYRA tidak menyediakan pengunduhan video YouTube.");
-    setStatus("Preview YouTube");
+    $("previewPage").classList.add("youtube-mode");
+    $("platformTag").textContent = "PREVIEW ONLY";
+    setDownloadButton("↗ Tonton di YouTube", "youtube");
+    setNotice("Mode YouTube: video ditampilkan melalui pemutar resmi YouTube. VYRA hanya menyediakan preview untuk platform ini, bukan tombol unduh.");
+    $("previewFooter").textContent = "YouTube Preview Only · Pemutaran menggunakan layanan resmi YouTube.";
+    setStatus("YouTube · Preview saja");
     return;
   }
 
@@ -388,7 +396,7 @@ async function downloadMedia() {
   // Aksi YouTube sengaja dipisahkan dari proses unduh.
   if (action === "youtube") {
     window.open(currentUrl, "_blank", "noopener,noreferrer");
-    setNotice("YouTube dibuka di tab baru. Gunakan fitur resmi yang tersedia pada layanan tersebut.");
+    setNotice("YouTube dibuka di tab baru. Mode ini hanya untuk menonton melalui layanan resmi YouTube.");
     return;
   }
 
@@ -441,7 +449,7 @@ async function downloadMedia() {
   } finally {
     button.disabled = false;
     button.textContent = action === "direct" ? "↓ Unduh file" :
-      action === "youtube" ? "↗ Buka di YouTube" :
+      action === "youtube" ? "↗ Tonton di YouTube" :
       (resolved ? "↓ Download" : "↓ Coba download");
   }
 }
