@@ -118,13 +118,13 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
   </section>
 
   <div class="section-head">
-    <div><h2>Pilih platform</h2><p>YouTube tersedia untuk preview resmi saja; unduhan mengikuti dukungan sumber.</p></div>
+    <div><h2>Pilih platform</h2><p>Unduh file video langsung atau gunakan sumber yang kompatibel dengan backend.</p></div>
     <span class="tag">4 PLATFORMS</span>
   </div>
   <section class="platform-grid">
     <button class="platform" onclick="openSheet('TikTok')"><div class="platform-top"><div class="platform-icon">♪</div><span class="arrow">↗</span></div><div><strong>TikTok</strong><small>Video pendek</small></div></button>
     <button class="platform" onclick="openSheet('Instagram')"><div class="platform-top"><div class="platform-icon">◎</div><span class="arrow">↗</span></div><div><strong>Instagram</strong><small>Reels & media</small></div></button>
-    <button class="platform" onclick="openSheet('YouTube')"><div class="platform-top"><div class="platform-icon">▶</div><span class="arrow">↗</span></div><div><strong>YouTube</strong><small>Preview resmi · tanpa download</small></div></button>
+    <button class="platform" onclick="showUnsupportedYouTube()"><div class="platform-top"><div class="platform-icon">▶</div><span class="arrow">!</span></div><div><strong>YouTube</strong><small>Tidak didukung untuk download</small></div></button>
     <button class="platform" onclick="openSheet('Website lain')"><div class="platform-top"><div class="platform-icon">↗</div><span class="arrow">↗</span></div><div><strong>Website lain</strong><small>Link media langsung</small></div></button>
   </section>
 
@@ -151,7 +151,7 @@ h1 em{font-style:normal;background:linear-gradient(90deg,var(--cyan),var(--viole
     </div>
     <button class="primary download-btn" id="downloadBtn" onclick="downloadMedia()">↓ Download</button>
   </section>
-  <p class="footer" id="previewFooter">Unduhan tersedia jika sumber dan backend mendukungnya. YouTube hanya untuk preview melalui pemutar resminya.</p>
+  <p class="footer" id="previewFooter">Unduhan tersedia untuk file media langsung dan sumber yang kompatibel dengan backend.</p>
 </main>
 </div>
 
@@ -197,6 +197,26 @@ function openSheet(platform) {
   $("urlInput").value = "";
   $("sheetBackdrop").classList.add("open");
   setTimeout(() => $("urlInput").focus({ preventScroll: true }), 100);
+}
+
+function showUnsupportedYouTube() {
+  selectedPlatform = "YouTube";
+  currentUrl = "";
+  resolved = null;
+  $("homePage").classList.remove("active");
+  $("previewPage").classList.add("active");
+  $("previewPage").classList.remove("youtube-mode");
+  $("sourceName").textContent = "YouTube tidak didukung";
+  $("platformTag").textContent = "TIDAK DIDUKUNG";
+  showPlaceholder(
+    "YouTube tidak tersedia sebagai sumber unduhan",
+    "VYRA fokus pada file video langsung dan sumber yang kompatibel dengan backend. Halaman ini tidak akan membuka YouTube."
+  );
+  setDownloadButton("Download tidak tersedia", "unsupported", true);
+  setNotice("Masukkan tautan file MP4/WebM langsung atau sumber lain yang didukung backend VYRA.");
+  $("previewFooter").textContent = "VYRA Video Downloader · YouTube bukan sumber unduhan yang didukung.";
+  setStatus("Sumber tidak didukung");
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function closeSheet() {
@@ -294,22 +314,21 @@ async function continueToPreview() {
   window.scrollTo({ top: 0, behavior: "smooth" });
   $("platformTag").textContent = selectedPlatform.toUpperCase();
   $("previewPage").classList.remove("youtube-mode");
-  $("previewFooter").textContent = "Unduhan tersedia jika sumber dan backend mendukungnya. YouTube hanya untuk preview melalui pemutar resminya.";
+  $("previewFooter").textContent = "Unduhan tersedia untuk file media langsung dan sumber yang kompatibel dengan backend.";
   setDownloadButton("↓ Download", "api");
 
   const youtubeId = getYouTubeId(currentUrl);
   if (youtubeId) {
-    $("sourceName").textContent = "YouTube video";
-    $("mediaBox").innerHTML =
-      '<iframe title="YouTube video preview" src="https://www.youtube-nocookie.com/embed/' +
-      encodeURIComponent(youtubeId) +
-      '" style="width:100%;height:100%;border:0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>';
-    $("previewPage").classList.add("youtube-mode");
-    $("platformTag").textContent = "PREVIEW ONLY";
-    setDownloadButton("↗ Tonton di YouTube", "youtube");
-    setNotice("Mode YouTube: video ditampilkan melalui pemutar resmi YouTube. VYRA hanya menyediakan preview untuk platform ini, bukan tombol unduh.");
-    $("previewFooter").textContent = "YouTube Preview Only · Pemutaran menggunakan layanan resmi YouTube.";
-    setStatus("YouTube · Preview saja");
+    $("sourceName").textContent = "Sumber YouTube tidak didukung";
+    showPlaceholder(
+      "Tautan YouTube belum didukung",
+      "VYRA tidak akan mengalihkan kamu ke YouTube. Gunakan tautan file video langsung atau sumber yang menyediakan unduhan dan kamu punya izin untuk menyimpannya."
+    );
+    $("platformTag").textContent = "SUMBER TIDAK DIDUKUNG";
+    setDownloadButton("Download tidak tersedia", "unsupported", true);
+    setNotice("Tautan YouTube tidak dapat diproses sebagai file unduhan oleh VYRA. Coba tautan langsung MP4/WebM atau sumber lain yang didukung backend.");
+    $("previewFooter").textContent = "VYRA Video Downloader · Mendukung file media langsung dan sumber yang kompatibel dengan backend.";
+    setStatus("Sumber tidak didukung");
     return;
   }
 
@@ -393,10 +412,8 @@ async function downloadMedia() {
 
   const action = $("downloadBtn").dataset.action;
 
-  // Aksi YouTube sengaja dipisahkan dari proses unduh.
-  if (action === "youtube") {
-    window.open(currentUrl, "_blank", "noopener,noreferrer");
-    setNotice("YouTube dibuka di tab baru. Mode ini hanya untuk menonton melalui layanan resmi YouTube.");
+  if (action === "unsupported") {
+    setNotice("Download tidak tersedia untuk tautan ini. Gunakan file media langsung atau sumber yang didukung backend.");
     return;
   }
 
